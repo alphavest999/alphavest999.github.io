@@ -5,6 +5,7 @@ For every article Soro has published this writes:
   blog/<slug>/index.html  a complete page Google can read without running JavaScript
   blog/sitemap.xml        every article page, with its publish date
   blog/articles.json      the slugs, so /blog/?post=<slug> can forward to /blog/<slug>/
+  blog/latest/index.html  a compact list of the newest articles, embedded on the Google Sites
 
 --changed-out FILE writes the addresses of new or changed pages to FILE;
 --ping FILE sends those addresses to IndexNow (Bing, Yandex, Seznam, Naver...).
@@ -154,6 +155,43 @@ def sitemap(articles):
             + "\n".join(rows) + "\n</urlset>\n")
 
 
+def latest_html(articles, count=10):
+    """A small list of the newest articles, for embedding on other sites (Google Sites)."""
+    items = "\n".join(
+        f'  <li><a href="{BLOG}{quote(a["slug"])}/" target="_blank" rel="noopener">{e(a["title"])}</a>'
+        f'<span>{e(a.get("date") or a["isoDate"][:10])}</span></li>'
+        for a in articles[:count])
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, follow">
+<meta name="color-scheme" content="light">
+<title>Latest articles | {e(AUTHOR)}</title>
+<link rel="canonical" href="{BLOG}">
+<style>
+  :root {{ color-scheme: light; }}
+  body {{ margin: 0; padding: 4px 2px; background: #fff; color: #1f2933;
+         font: 16px/1.45 Georgia, "Times New Roman", serif; }}
+  ul {{ list-style: none; margin: 0; padding: 0; }}
+  li {{ padding: 9px 0; border-bottom: 1px solid #e5e7eb; }}
+  a {{ color: #0b3d66; text-decoration: none; font-weight: bold; }}
+  a:hover {{ text-decoration: underline; }}
+  span {{ display: block; color: #6b7280; font-size: 13px; margin-top: 2px; }}
+  p {{ margin: 12px 0 0; font-size: 14px; }}
+</style>
+</head>
+<body>
+<ul>
+{items}
+</ul>
+<p><a href="{BLOG}" target="_blank" rel="noopener">All articles on solomonawusah.com/blog &rarr;</a></p>
+</body>
+</html>
+"""
+
+
 def write_if_changed(path, text, changed):
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists() or path.read_text(encoding="utf-8") != text:
@@ -198,11 +236,13 @@ def main():
         others = [o for o in articles if o["slug"] != a["slug"]]
         write_if_changed(OUT / a["slug"] / "index.html", page_html(a, others), changed)
     write_if_changed(OUT / "sitemap.xml", sitemap(articles), changed)
+    write_if_changed(OUT / "latest" / "index.html", latest_html(articles), changed)
     write_if_changed(OUT / "articles.json",
                      json.dumps([a["slug"] for a in articles], indent=0) + "\n", changed)
 
     print(f"{len(articles)} articles; {len(changed)} file(s) changed")
-    page_urls = [f"{BLOG}{p.parent.name}/" for p in changed if p.name == "index.html"]
+    page_urls = [f"{BLOG}{p.parent.name}/" for p in changed
+                 if p.name == "index.html" and p.parent.name != "latest"]
     if "--changed-out" in sys.argv and page_urls:
         Path(sys.argv[sys.argv.index("--changed-out") + 1]).write_text("\n".join(page_urls + [BLOG]) + "\n")
 
