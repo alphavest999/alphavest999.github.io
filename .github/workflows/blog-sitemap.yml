@@ -1,12 +1,16 @@
-name: Update blog sitemap
+name: Build blog pages and sitemap
 
 on:
   schedule:
-    - cron: "30 5 * * *"   # daily, after Soro's ~04:00 UTC publish
+    - cron: "20 4,10,16,22 * * *"   # four times a day; Soro publishes around 04:00 UTC
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: blog-build
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -16,15 +20,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python scripts/build_blog_sitemap.py
-      - name: Commit if changed
+      - name: Build article pages and sitemap
+        run: python scripts/build_blog.py --changed-out "$RUNNER_TEMP/changed.txt"
+      - name: Commit and publish if anything changed
+        id: commit
         run: |
-          if git diff --quiet -- blog/sitemap.xml; then
-            echo "No new articles."
+          git add -A blog
+          if git diff --cached --quiet; then
+            echo "No new or changed articles."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898499+github-actions[bot]@users.noreply.github.com"
-          git add blog/sitemap.xml
-          git commit -m "Update blog sitemap"
+          git commit -m "Update blog articles and sitemap"
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Wait for GitHub Pages, then notify IndexNow
+        if: steps.commit.outputs.changed == 'true'
+        run: |
+          sleep 120
+          python scripts/build_blog.py --ping "$RUNNER_TEMP/changed.txt"

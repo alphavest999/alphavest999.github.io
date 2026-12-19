@@ -21,6 +21,27 @@
   <nav><a href="https://solomonawusah.com/">&larr; solomonawusah.com</a></nav>
   <h1>Blog</h1>
   <div id="soro-blog"></div>
+  <script>
+    // Each article has its own page at /blog/<slug>/. Send old ?post= links there so
+    // readers and Google land on the one address that should rank.
+    (function () {
+      var slug = new URLSearchParams(location.search).get('post');
+      if (!slug) return;
+      fetch('/blog/articles.json', { cache: 'no-cache' })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (slugs) {
+          if (slugs.indexOf(slug) !== -1) location.replace('/blog/' + encodeURIComponent(slug) + '/');
+        })
+        .catch(function () {});
+    })();
+    // Article cards link to ?post=; point them at the standalone pages instead.
+    document.addEventListener('click', function (ev) {
+      var a = ev.target.closest && ev.target.closest('#soro-blog a[href*="post="]');
+      if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+      var slug = new URL(a.href, location.href).searchParams.get('post');
+      if (slug) { ev.preventDefault(); ev.stopPropagation(); location.href = '/blog/' + encodeURIComponent(slug) + '/'; }
+    }, true);
+  </script>
   <script src="https://app.trysoro.com/api/embed/3f9f5825-b834-477b-97bb-8206aa67592a" defer></script>
 </main>
 </body>
