@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Blog | Dr. Solomon Chukwuemeka Awusah (Non-Clinical Strategist)</title>
 <meta name="description" content="Articles by Dr. Solomon Chukwuemeka Awusah (Non-Clinical Strategist) on leadership, healthcare operations, logistics and real estate.">
 <link rel="canonical" href="https://solomonawusah.com/blog/">
 <style>
-  :root { --bg:#f7f7f5; --ink:#1d2433; --muted:#5a6375; --accent:#1f5f8b; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#14171c; --ink:#e8eaee; --muted:#a3abb9; --accent:#7fb6dd; } }
+  /* Always light: the Soro widget uses its Light theme (dark text), so a dark page would hide it. */
+  :root { color-scheme: light; --bg:#f7f7f5; --ink:#1d2433; --muted:#5a6375; --accent:#1f5f8b; }
   body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width:960px; margin:0 auto; padding:40px 16px 64px; }
   nav a { color:var(--accent); text-decoration:none; font-size:15px; }
