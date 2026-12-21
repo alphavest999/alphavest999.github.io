@@ -6,6 +6,7 @@ For every article Soro has published this writes:
   blog/sitemap.xml        every article page, with its publish date
   blog/articles.json      the slugs, so /blog/?post=<slug> can forward to /blog/<slug>/
   blog/latest/index.html  a compact list of the newest articles, embedded on the Google Sites
+  blog/llms.txt           a plain summary of every article for AI tools
   blog/index.html         (between its BLOG-DATA / BLOG-LIST markers) Blog data and a plain
                           article list, so crawlers and AI tools that skip JavaScript see the posts
 
@@ -97,6 +98,7 @@ def page_html(a, others):
 <meta name="description" content="{e(a.get("excerpt"))}">
 <meta name="author" content="{e(AUTHOR)}">
 <link rel="canonical" href="{url}">
+<link rel="alternate" type="text/markdown" title="llms.txt" href="{BLOG}llms.txt">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{e(a["title"])}">
 <meta property="og:description" content="{e(a.get("excerpt"))}">
@@ -172,6 +174,7 @@ def latest_html(articles, count=10):
 <meta name="color-scheme" content="light">
 <title>Latest articles | {e(AUTHOR)}</title>
 <link rel="canonical" href="{BLOG}">
+<link rel="alternate" type="text/markdown" title="llms.txt" href="{BLOG}llms.txt">
 <style>
   :root {{ color-scheme: light; }}
   body {{ margin: 0; padding: 4px 2px; background: #fff; color: #1f2933;
@@ -192,6 +195,20 @@ def latest_html(articles, count=10):
 </body>
 </html>
 """
+
+
+def blog_llms(articles):
+    """A plain-text guide to the blog for AI tools (see llmstxt.org)."""
+    lines = [f"# Blog of {AUTHOR}", "",
+             f"> Articles by {AUTHOR}, CEO and Executive Strategist of EPM Logistics Consulting and "
+             "President of Vesters Edge Real Estate Development and Management Company, on leadership, "
+             "healthcare operations, logistics and real estate. New articles are published several times a week.", "",
+             f"- [Full profile summary for AI tools]({SITE}/llms.txt)",
+             f"- [Personal page and background]({SITE}/solomon-awusah/)", "", "## Articles", ""]
+    for a in articles:
+        ex = " ".join((a.get("excerpt") or "").split())
+        lines.append(f"- [{a['title']}]({BLOG}{a['slug']}/) ({a['isoDate'][:10]})" + (f": {ex}" if ex else ""))
+    return "\n".join(lines) + "\n"
 
 
 def fill_index(text, articles):
@@ -264,6 +281,7 @@ def main():
         write_if_changed(OUT / a["slug"] / "index.html", page_html(a, others), changed)
     write_if_changed(OUT / "sitemap.xml", sitemap(articles), changed)
     write_if_changed(OUT / "latest" / "index.html", latest_html(articles), changed)
+    write_if_changed(OUT / "llms.txt", blog_llms(articles), changed)
     index = OUT / "index.html"
     write_if_changed(index, fill_index(index.read_text(encoding="utf-8"), articles), changed)
     write_if_changed(OUT / "articles.json",
