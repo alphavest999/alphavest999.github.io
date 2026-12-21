@@ -6,6 +6,8 @@ For every article Soro has published this writes:
   blog/sitemap.xml        every article page, with its publish date
   blog/articles.json      the slugs, so /blog/?post=<slug> can forward to /blog/<slug>/
   blog/latest/index.html  a compact list of the newest articles, embedded on the Google Sites
+  blog/index.html         (between its BLOG-DATA / BLOG-LIST markers) Blog data and a plain
+                          article list, so crawlers and AI tools that skip JavaScript see the posts
 
 --changed-out FILE writes the addresses of new or changed pages to FILE;
 --ping FILE sends those addresses to IndexNow (Bing, Yandex, Seznam, Naver...).
@@ -192,6 +194,31 @@ def latest_html(articles, count=10):
 """
 
 
+def fill_index(text, articles):
+    """Put Blog data and a no-JavaScript article list between the markers in blog/index.html."""
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "Blog",
+        "@id": f"{BLOG}#blog",
+        "url": BLOG,
+        "name": f"Blog of {AUTHOR}",
+        "description": f"Articles by {AUTHOR} on leadership, healthcare operations, logistics and real estate.",
+        "inLanguage": "en",
+        "author": {"@type": "Person", "@id": AUTHOR_ID, "name": AUTHOR, "url": f"{SITE}/solomon-awusah/"},
+        "publisher": {"@type": "Person", "@id": AUTHOR_ID, "name": AUTHOR},
+        "blogPost": [{"@type": "BlogPosting", "headline": a["title"], "url": f"{BLOG}{a['slug']}/",
+                      "datePublished": a["isoDate"], "author": {"@id": AUTHOR_ID}} for a in articles],
+    }
+    data = ('<script type="application/ld+json">\n'
+            + json.dumps(ld, indent=1, ensure_ascii=False).replace("</", "<\\/") + "\n</script>")
+    items = "\n".join(f'      <li><a href="{BLOG}{a["slug"]}/">{e(a["title"])}</a></li>' for a in articles)
+    listing = f"<noscript>\n    <ul>\n{items}\n    </ul>\n  </noscript>"
+    for name, body in (("BLOG-DATA", data), ("BLOG-LIST", listing)):
+        text = re.sub(rf"(<!-- {name}:START[^>]*-->).*?(\s*<!-- {name}:END -->)",
+                      lambda m: m.group(1) + "\n" + body + m.group(2), text, count=1, flags=re.S)
+    return text
+
+
 def write_if_changed(path, text, changed):
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists() or path.read_text(encoding="utf-8") != text:
@@ -237,12 +264,14 @@ def main():
         write_if_changed(OUT / a["slug"] / "index.html", page_html(a, others), changed)
     write_if_changed(OUT / "sitemap.xml", sitemap(articles), changed)
     write_if_changed(OUT / "latest" / "index.html", latest_html(articles), changed)
+    index = OUT / "index.html"
+    write_if_changed(index, fill_index(index.read_text(encoding="utf-8"), articles), changed)
     write_if_changed(OUT / "articles.json",
                      json.dumps([a["slug"] for a in articles], indent=0) + "\n", changed)
 
     print(f"{len(articles)} articles; {len(changed)} file(s) changed")
     page_urls = [f"{BLOG}{p.parent.name}/" for p in changed
-                 if p.name == "index.html" and p.parent.name != "latest"]
+                 if p.name == "index.html" and p.parent.name not in ("latest", "blog")]
     if "--changed-out" in sys.argv and page_urls:
         Path(sys.argv[sys.argv.index("--changed-out") + 1]).write_text("\n".join(page_urls + [BLOG]) + "\n")
 
