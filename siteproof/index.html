@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteProof demo</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Private product demo, by invitation.">
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d2433; --muted:#5a6375; --accent:#1f5f8b; --on:#fff; --line:#e3e5ea; --field:#8a92a3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171c; --card:#1c2027; --ink:#e8eaee; --muted:#a3abb9; --accent:#7fb6dd; --on:#14171c; --line:#2b313b; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:56px 16px 64px; }
+  h1 { font:700 30px/1.25 Georgia, "Times New Roman", serif; margin:0 0 8px; }
+  p { margin:0; }
+  .lead, small { color:var(--muted); }
+  .card { margin:24px 0; padding:24px 22px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  #pw { width:100%; min-height:50px; padding:0 14px; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--field); border-radius:8px; }
+  button { width:100%; min-height:50px; margin-top:12px; font:inherit; font-weight:600; color:var(--on); background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
+  button:disabled { opacity:.7; cursor:default; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  #msg:not(:empty) { margin-top:12px; font-weight:600; }
+  progress { display:block; width:100%; margin-top:10px; accent-color:var(--accent); }
+  progress[hidden] { display:none; }
+  small { display:block; font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SiteProof demo</h1>
+  <p class="lead">A home built in Nigeria, paid for from abroad, one approved stage at a time.</p>
+  <form id="f" class="card">
+    <label for="pw">Password</label>
+    <input id="pw" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <button id="go">Open the demo</button>
+    <p id="msg" role="status"></p>
+    <progress id="bar" max="1" value="0" hidden aria-label="Loading the demo"></progress>
+  </form>
+  <small>This is a demo with sample data. The people, house and inspections shown are illustrations made with AI.</small>
+</main>
+<script>
+// demo.bin holds the whole demo, encrypted. The password, typed here or carried
+// after the # of a private link, unlocks it in the visitor's own browser.
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, KEY = 'siteproof-pass', file = null;
+  // Spaces, hyphens, capitals and a copied "Password:" label make no difference.
+  function clean(s) { return s.toLowerCase().replace(/^\W*password\W+/, '').replace(/[^a-z0-9]/g, ''); }
+
+  async function load() {
+    if (file) return file;
+    var r = await fetch('demo.bin');
+    if (!r.ok) throw Error('load');
+    var total = 10040000, reader = r.body.getReader(), bits = [], n = 0, part;
+    while (!(part = await reader.read()).done) {
+      bits.push(part.value); n += part.value.length; $('bar').value = Math.min(1, n / total);
+    }
+    return file = new Uint8Array(await new Blob(bits).arrayBuffer());
+  }
+
+  async function unlock(pw) {
+    var d = await load(), out;
+    var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: d.slice(0, 16), iterations: 600000 },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    try { out = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(16, 28) }, key, d.slice(28)); }
+    catch (e) { throw Error('password'); }
+    var n = new DataView(out).getUint32(0, true), at = 4 + n, html = '';
+    var text = function (a, b) { return new TextDecoder().decode(new Uint8Array(out, a, b)); };
+    window.IMG = {};
+    JSON.parse(text(4, n)).forEach(function (f) {
+      if (f[0] === 'index.html') html = text(at, f[1]);
+      else window.IMG[f[0]] = URL.createObjectURL(new Blob([new Uint8Array(out, at, f[1])], { type: 'image/jpeg' }));
+      at += f[1];
+    });
+    try { sessionStorage.setItem(KEY, pw); } catch (e) {}
+    document.open(); document.write(html); document.close();
+  }
+
+  async function start(pw) {
+    $('go').disabled = true; $('bar').hidden = false; $('msg').textContent = 'Opening the demo…';
+    try { await unlock(pw); } catch (e) {
+      try { sessionStorage.removeItem(KEY); } catch (x) {}
+      $('go').disabled = false; $('bar').hidden = true;
+      $('msg').textContent = e.message === 'password' ? 'That password is not right. Check it and try again.'
+        : 'The demo did not load. Check your connection, or try another browser.';
+    }
+  }
+
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var pw = clean($('pw').value);
+    if (pw) start(pw); else $('msg').textContent = 'Enter the password you were sent.';
+  });
+  var saved = '';
+  try { saved = sessionStorage.getItem(KEY) || ''; } catch (e) {}
+  var first = clean(location.hash) || saved;
+  if (first) start(first);
+})();
+</script>
+</body>
+</html>
