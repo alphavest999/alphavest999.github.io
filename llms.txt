@@ -19,6 +19,12 @@ Key facts:
 - [EPM Logistics Consulting](https://solomonawusah.com/epm-logistics-consulting/): logistics, supply chain and operations consulting
 - [Vesters Edge Real Estate Development and Management Company](https://solomonawusah.com/vesters-edge/): real estate development and property management
 
+## Tools and projects
+
+- [Solo LLC S-Corp Hub](https://soloscorphub.com/): Free calculator that shows freelancers and solo LLC owners when S-Corp status pays off, and how much of each invoice to hold back for taxes.
+- [CiteZap](https://citezap.com/): Free citation generator that builds APA, MLA, Chicago and Harvard citations and bibliographies from a link or typed details.
+- [FileTools](https://filetoolsapp.com/): Free PDF and image tools for merging, compressing and converting files in the browser, with no upload or signup.
+
 ## Writing
 
 - [Blog](https://solomonawusah.com/blog/): articles on leadership, healthcare operations, logistics and real estate, published several times a week
